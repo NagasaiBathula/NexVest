@@ -1,111 +1,135 @@
-# 💎 Nexvest: Intelligent Wealth Management
+# NexVest — AI-Powered Investment Advisor
 
-> **Winner of the "Best AI FinTech" Category (Target)**  
-> *An AI-driven investment advisor that democratizes personalized wealth strategies using Google Gemini 2.5.*
+NexVest is a fintech web application that helps users build personalized investment plans using risk scoring, portfolio allocation, compound growth simulation, and Gemini-powered financial explanations.
 
----
-
-## 🚀 The Problem
-Financial advice is expensive. Most people either rely on generic "Rule of Thumb" advice or get overwhelmed by complex market data.  
-**Nexvest** solves this by offering **Institutional-Grade Financial Planning** for free, instantly, and explained in plain English by AI.
-
-## 💡 The Solution
-Nexvest is a client-side AI application that combines **Traditional Financial Modeling** (Risk Scoring, Asset Allocation) with **Generative AI** (Reasoning, Contextual Explanation).
-
-Unlike simple calculators, Nexvest understands *who* you are (Age, Goals, Risk Tolerance) and builds a custom portfolio split between Equity, Debt, and Gold, backed by real-time simulation logic.
+It is designed for users who want a simple way to answer:
+- How much should I invest?
+- What asset mix fits my risk profile?
+- How will my portfolio grow over time?
+- Why is the AI recommending this strategy?
 
 ---
 
-## ✨ Key Features
+## Why this project matters
 
-### 🧠 AI-Powered Strategy
-- **Gemini 2.5 Integration:** Generates human-readable rationales for *why* a specific allocation fits your profile.
-- **Context-Aware Chat:** An embedded AI assistant that knows your specific financial plan and answers questions like "Why is my equity exposure so high?".
-- **Dynamic Stock Picks:** Suggests real-world ETF/Stock tickers based on your region (USD vs INR).
+Most investment tools are either too generic or too complex. NexVest simplifies personal finance planning by combining:
+- a structured risk engine
+- portfolio allocation logic
+- inflation-adjusted projections
+- AI-generated financial guidance
+- authenticated plan history storage
 
-### 📊 Real-Time Simulations
-- **Interactive Playground:** Adjust monthly investments and time horizons to see wealth projections update instantly.
-- **Inflation Adjustment:** Shows the "Real Value" of future money, not just the nominal value.
-- **Visual Analytics:** Beautiful interactive charts for Growth Curves and Asset Allocation.
-
-### 🛡️ Robust Risk Engine
-- **Composite Scoring:** Calculates a risk score (0-100) based on Age, Income Stability, Savings Rate, and Psychological Tolerance.
-- **Smart Validation:** Prevents unrealistic inputs and guides users towards safe financial habits.
-
-### 🎨 Premium UX/UI
-- **Glassmorphism Design:** Modern, clean interface with ambient lighting effects.
-- **Dark Mode:** Fully supported system-wide dark theme.
-- **Print-Ready Reports:** Generates professional PDF investment reports with one click.
+This makes the app useful as both a product prototype and a strong portfolio project for software engineering, AI, and fintech roles.
 
 ---
 
-## 🛠️ Tech Stack
+## Key features
+
+### 1) Investment planning engine
+- Collects user inputs such as age, income, savings, investment horizon, goals, currency, and risk tolerance
+- Calculates a **risk score on a 10–95 scale**
+- Uses a **50-point base score**
+- Classifies users into **3 investor types**:
+  - Conservative
+  - Moderate
+  - Aggressive
+- Generates portfolio allocation across **3 asset buckets**:
+  - Equity
+  - Debt
+  - Gold
+
+### 2) AI-powered advisor
+- Uses Google Gemini to generate investment explanations
+- Supports AI-driven reasoning for portfolio recommendations
+- Includes a Gemini-backed advisor chat experience
+- Uses backend validation and rate limiting for safer API usage
+
+### 3) Wealth simulation
+- Projects future corpus growth over time
+- Compares projected portfolio value against savings account growth
+- Uses **12% equity**, **7% debt**, and **8% gold** return assumptions
+- Uses a **6% inflation rate** to show real purchasing power
+- Shows a **3.5% savings benchmark** for comparison
+
+### 4) Portfolio recommendations
+- Recommends ETF and stock options based on investor type and currency
+- Supports multiple currency contexts, including:
+  - `$`
+  - `₹`
+  - `€`
+  - `£`
+  - `¥`
+
+### 5) Authenticated history and persistence
+- Stores advisor plans in Supabase
+- Uses row-level security to isolate user records
+- Supports editing, deleting, and revisiting past plans
+
+### 6) Export and reporting
+- Exports plan summaries as `.txt`
+- Exports history as `.csv`
+- Includes print-friendly styles for sharing reports
+
+### 7) User experience
+- Responsive dashboard with charts and interactive controls
+- Dark mode support
+- Protected routes for authenticated views
+- Analytics and error monitoring via PostHog and Sentry
+
+---
+
+## Quantified implementation details
+
+These numbers are directly traceable to the codebase:
+
+- **Risk score range:** `10–95`
+- **Base risk score:** `50`
+- **Investor categories:** `3`
+- **Portfolio asset buckets:** `3`
+- **Return assumptions:** `12% equity`, `7% debt`, `8% gold`
+- **Inflation assumption:** `6%`
+- **Savings benchmark:** `3.5%`
+- **AI modes:** `3` (`explain`, `suggest`, `chat`)
+- **Export formats:** `2` (`TXT`, `CSV`)
+- **RLS policies:** `3` (`SELECT`, `INSERT`, `DELETE`)
+- **Portfolio options in dashboard:** `3` (`ETFs`, `Stocks`, `Debt & Gold`)
+- **Currency support:** `5` symbols (`$`, `₹`, `€`, `£`, `¥`)
+- **Form sections in advisor flow:** `3`
+- **Simulated range values:** monthly investment slider `100–100000`, time horizon slider `0.5–50 years`
+
+---
+
+## Tech stack
 
 - **Frontend:** React 19, TypeScript, Vite
-- **AI Core:** Google Gemini API (`@google/genai`)
-- **Styling:** Tailwind CSS (Custom Animations, Dark Mode)
-- **Visualization:** Recharts (Responsive Data Visualization)
 - **Routing:** React Router v7
-- **Persistence:** LocalStorage (No backend required for MVP)
+- **Styling:** Tailwind CSS v4, PostCSS
+- **Charts:** Recharts
+- **AI:** Google Gemini (`@google/genai`)
+- **Database/Auth:** Supabase
+- **Serverless backend:** Vercel functions
+- **Observability:** Sentry, PostHog
 
 ---
 
-## 🏁 Getting Started
+## Architecture
+
+NexVest follows a client + serverless + persistence architecture:
+
+- The React client handles onboarding, advisor inputs, dashboard rendering, and history views
+- The `/api/chat` serverless function handles Gemini-powered AI responses
+- Supabase stores authenticated user data and advisor history
+- Row-level security ensures users only access their own records
+- Charts and simulations present financial projections in a visual way
+
+---
+
+## Getting started
 
 ### Prerequisites
-- Node.js (v18+)
-- Google Gemini API Key
+- Node.js 18+
+- npm
 
-### Installation
-
-1. **Clone the repo**
-   ```sh
-   git clone https://github.com/yourusername/nexvest.git
-   cd nexvest
-   ```
-
-2. **Install dependencies**
-   ```sh
-   npm install
-   ```
-
-3. **Set up Environment Variables**
-   Create a `.env` file in the root directory:
-   ```env
-   API_KEY=your_google_gemini_api_key_here
-   ```
-
-4. **Run the development server**
-   ```sh
-   npm run dev
-   ```
-
----
-
-## 🔑 Demo Credentials for Judges
-
-To skip the registration flow during testing, use the **"One-Click Demo Login"** button on the Login page, or manually enter:
-
-- **Username:** `JudgeDemo`
-- **Password:** `password123`
-
----
-
-## 📸 Screenshots
-
-| Landing Page | Interactive Dashboard |
-|:---:|:---:|
-| *Modern hero section with quick estimator* | *Real-time charts and AI chat integration* |
-
-| Advisor Form | PDF Report |
-|:---:|:---:|
-| *Intuitive multi-step input form* | *Clean, printable summary for users* |
-
----
-
-## ⚖️ Disclaimer
-*Nexvest is a prototype for educational purposes. It uses standard financial models (Equity ~12%, Debt ~7%) for projections. Always consult a certified financial planner before investing real money.*
-
----
-
-Made with ❤️ by the Nexvest Team.
+### Install dependencies
+```bash
+npm install
