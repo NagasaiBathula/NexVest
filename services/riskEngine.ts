@@ -76,6 +76,39 @@ export const getRecommendedAllocation = (score: number): PortfolioAllocation => 
   return { equity, debt, gold };
 };
 
+export const normalizeAndDistribute = <T extends { allocationPercent: number; amount?: number }>(
+  list: T[],
+  totalBudget: number
+): (T & { amount: number })[] => {
+  if (!list || list.length === 0) return [];
+
+  const totalPercent = list.reduce((acc, item) => acc + (item.allocationPercent || 0), 0);
+
+  const normalizedList = list.map(item => ({
+    ...item,
+    allocationPercent: totalPercent > 0 
+      ? Math.round(((item.allocationPercent || 0) / totalPercent) * 100)
+      : Math.round(100 / list.length)
+  }));
+
+  const normPercentSum = normalizedList.reduce((acc, item) => acc + item.allocationPercent, 0);
+  if (normPercentSum !== 100 && normalizedList.length > 0) {
+    normalizedList[normalizedList.length - 1].allocationPercent += (100 - normPercentSum);
+  }
+
+  let accumulatedAmount = 0;
+  const targetBudget = Math.round(totalBudget);
+  return normalizedList.map((item, index) => {
+    if (index === normalizedList.length - 1) {
+      const exactAmount = Math.max(0, targetBudget - accumulatedAmount);
+      return { ...item, amount: exactAmount };
+    }
+    const calculatedAmount = Math.round(targetBudget * (item.allocationPercent / 100));
+    accumulatedAmount += calculatedAmount;
+    return { ...item, amount: calculatedAmount };
+  });
+};
+
 export const getEquitySuggestions = (
   investorType: 'Conservative' | 'Moderate' | 'Aggressive',
   monthlyEquityInvestment: number,
@@ -165,15 +198,9 @@ export const getEquitySuggestions = (
     }
   }
 
-  // Calculate exact amounts
-  const mapWithAmounts = (list: any[]) => list.map(item => ({
-    ...item,
-    amount: Math.round(monthlyEquityInvestment * (item.allocationPercent / 100))
-  }));
-
   return {
-    etf: mapWithAmounts(etf),
-    stocks: mapWithAmounts(stocks)
+    etf: normalizeAndDistribute(etf, monthlyEquityInvestment),
+    stocks: normalizeAndDistribute(stocks, monthlyEquityInvestment)
   };
 };
 

@@ -28,14 +28,26 @@ export const generatePlan = async (userId: string, profile: InvestmentProfile): 
     // Helper to calculate amounts based on the (possibly new) equity allocation
     const monthlyEquityInvestment = profile.monthlySavingsTarget * (allocation.equity / 100);
     
-    const addAmounts = (list: any[]) => list.map(item => ({
-      ...item,
-      amount: Math.round(monthlyEquityInvestment * (item.allocationPercent / 100))
-    }));
+    const deduplicate = (list: any[]) => {
+      const seen = new Set<string>();
+      return (list || []).filter(item => {
+        if (!item || !item.symbol) return false;
+        const sym = String(item.symbol).toUpperCase().trim();
+        if (seen.has(sym)) return false;
+        seen.add(sym);
+        return true;
+      });
+    };
+
+    const cleanEtf = deduplicate(aiData.etf || []);
+    const etfSymbols = new Set(cleanEtf.map(e => String(e.symbol).toUpperCase().trim()));
+    const cleanStocks = deduplicate(aiData.stocks || []).filter(
+      s => !etfSymbols.has(String(s.symbol).toUpperCase().trim())
+    );
 
     equityBreakdown = {
-      etf: addAmounts(aiData.etf),
-      stocks: addAmounts(aiData.stocks)
+      etf: riskEngine.normalizeAndDistribute(cleanEtf, monthlyEquityInvestment),
+      stocks: riskEngine.normalizeAndDistribute(cleanStocks, monthlyEquityInvestment)
     };
 
   } catch (error) {

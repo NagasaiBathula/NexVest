@@ -123,8 +123,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         Use clear, accessible language. Total length under 100 words.
       `;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+      const generateWithFallback = async (params: any) => {
+        try {
+          return await ai.models.generateContent({
+            ...params,
+            model: 'gemini-2.0-flash',
+          });
+        } catch (err: any) {
+          logger.warn('gemini-2.0-flash failed, trying gemini-1.5-flash fallback', { context: 'Vercel API', error: err?.message || String(err) });
+          return await ai.models.generateContent({
+            ...params,
+            model: 'gemini-1.5-flash',
+          });
+        }
+      };
+
+      const response = await generateWithFallback({
         contents: prompt,
       });
 
@@ -149,12 +163,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
            - Current Market Context: Assume current real-world market conditions.
            - Constraint: Equity + Debt + Gold must equal 100.
         
-        2. Generate investment recommendations for a ${investorType} investor in currency '${profile.currency}'.
-           - Provide TWO lists: 'etf' (3-4 items) and 'stocks' (4-5 items).
-           - IMPORTANT: Both lists must contain ONLY Equity-based instruments (e.g., Broad Market ETFs, Sector ETFs, or individual company stocks). 
-           - Do NOT include Gold, Bond, Debt, Treasury, or cash/savings instruments in these lists.
-           - If currency is '₹', use NSE/BSE tickers. If '$', use US tickers.
-           - The 'allocationPercent' in each list represents the percentage OF THE EQUITY PORTION, and must sum up to 100.
+           - IMPORTANT: All stock and ETF tickers MUST be unique, distinct, and non-overlapping across both lists.
+           - The 'allocationPercent' items in 'etf' MUST sum to EXACTLY 100.
+           - The 'allocationPercent' items in 'stocks' MUST sum to EXACTLY 100.
       `;
 
       const schema = {
@@ -200,8 +211,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         required: ["allocation", "etf", "stocks"]
       };
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+      const generateWithFallback = async (params: any) => {
+        try {
+          return await ai.models.generateContent({
+            ...params,
+            model: 'gemini-2.0-flash',
+          });
+        } catch (err: any) {
+          logger.warn('gemini-2.0-flash failed, trying gemini-1.5-flash fallback', { context: 'Vercel API', error: err?.message || String(err) });
+          return await ai.models.generateContent({
+            ...params,
+            model: 'gemini-1.5-flash',
+          });
+        }
+      };
+
+      const response = await generateWithFallback({
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -254,8 +279,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       ];
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+      const generateWithFallback = async (params: any) => {
+        try {
+          return await ai.models.generateContent({
+            ...params,
+            model: 'gemini-2.0-flash',
+          });
+        } catch (err: any) {
+          logger.warn('gemini-2.0-flash failed, trying gemini-1.5-flash fallback', { context: 'Vercel API', error: err?.message || String(err) });
+          return await ai.models.generateContent({
+            ...params,
+            model: 'gemini-1.5-flash',
+          });
+        }
+      };
+
+      const response = await generateWithFallback({
         contents: contents,
         config: {
           systemInstruction: systemInstruction

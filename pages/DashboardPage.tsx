@@ -5,7 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, L
 import { useTheme } from '../context/ThemeContext';
 import { generateAIExplanation } from '../services/geminiService';
 import { getPlanById, deletePlan } from '../services/storageService';
-import { calculateGrowth, getRecommendedPlatforms } from '../services/riskEngine';
+import { calculateGrowth, getRecommendedPlatforms, normalizeAndDistribute } from '../services/riskEngine';
 import AdvisorChat from '../components/AdvisorChat';
 import { useAuth } from '../context/AuthContext';
 import StockTicker from '../components/StockTicker';
@@ -198,11 +198,8 @@ const DashboardPage: React.FC = () => {
     if (!result || !result.equityBreakdown) return [];
     if (portfolioOption === 'debt_gold') return [];
     const rawList = result.equityBreakdown[portfolioOption] || [];
-    const monthlyEquityInvestment = simMonthly * (result.allocation.equity / 100);
-    return rawList.map(item => ({
-      ...item,
-      amount: Math.round(monthlyEquityInvestment * (item.allocationPercent / 100))
-    }));
+    const monthlyEquityInvestment = Math.round(simMonthly * (result.allocation.equity / 100));
+    return normalizeAndDistribute(rawList, monthlyEquityInvestment);
   }, [result, portfolioOption, simMonthly]);
 
   const debtAndGoldList = useMemo(() => {
@@ -211,61 +208,52 @@ const DashboardPage: React.FC = () => {
     const goldAllocationAmount = Math.round(simMonthly * (result.allocation.gold / 100));
     const debtAllocationAmount = Math.round(simMonthly * (result.allocation.debt / 100));
 
-    if (isINR) {
-      return [
-        {
-          symbol: 'SGB / Gold ETF',
-          name: 'Sovereign Gold Bonds / Gold BeES',
-          sector: 'Gold Asset',
-          allocationPercent: 100,
-          amount: goldAllocationAmount,
-          description: 'SGBs offer capital growth + 2.5% p.a. fixed interest. Gold ETFs offer direct liquidity.'
-        },
-        {
-          symbol: 'PPF / Debt Mutual Fund',
-          name: 'Public Provident Fund or Corporate Debt Fund',
-          sector: 'Debt Asset (Long-term)',
-          allocationPercent: 40,
-          amount: Math.round(debtAllocationAmount * 0.40),
-          description: 'PPF offers risk-free tax-free returns (currently 7.1%). Debt funds offer tax-efficient returns.'
-        },
-        {
-          symbol: 'RBI Bonds / Corporate FDs',
-          name: 'Government Bonds & High-Yield FDs',
-          sector: 'Debt Asset (Short/Mid-term)',
-          allocationPercent: 60,
-          amount: Math.round(debtAllocationAmount * 0.60),
-          description: 'Invest directly via RBI Retail Direct (risk-free) or top-rated Bank/Corporate FDs for guaranteed interest.'
-        }
-      ];
-    } else {
-      return [
-        {
-          symbol: 'GLD / IAU (Gold ETF)',
-          name: 'SPDR Gold Shares or iShares Gold Trust',
-          sector: 'Gold Asset',
-          allocationPercent: 100,
-          amount: goldAllocationAmount,
-          description: 'Highly liquid ETFs tracking physical gold spot price for inflation hedging.'
-        },
-        {
-          symbol: 'US Treasuries / Bond ETF',
-          name: 'Direct Treasury Bills or BND (Total Bond Market)',
-          sector: 'Debt Asset (Fixed Income)',
-          allocationPercent: 60,
-          amount: Math.round(debtAllocationAmount * 0.60),
-          description: 'Zero default risk government securities yielding risk-free return.'
-        },
-        {
-          symbol: 'HYSA / CDs',
-          name: 'High-Yield Savings Accounts or Certificates of Deposit',
-          sector: 'Debt Asset (Liquid cash)',
-          allocationPercent: 40,
-          amount: Math.round(debtAllocationAmount * 0.40),
-          description: 'FDIC-insured accounts for short-term liquidity and yield (Marcus, Capital One).'
-        }
-      ];
-    }
+    const goldItems = [
+      {
+        symbol: isINR ? 'SGB / Gold ETF' : 'GLD / IAU (Gold ETF)',
+        name: isINR ? 'Sovereign Gold Bonds / Gold BeES' : 'SPDR Gold Shares or iShares Gold Trust',
+        sector: 'Gold Asset',
+        allocationPercent: 100,
+        description: isINR ? 'SGBs offer capital growth + 2.5% p.a. fixed interest. Gold ETFs offer direct liquidity.' : 'Highly liquid ETFs tracking physical gold spot price for inflation hedging.'
+      }
+    ];
+
+    const debtItems = isINR ? [
+      {
+        symbol: 'PPF / Debt Mutual Fund',
+        name: 'Public Provident Fund or Corporate Debt Fund',
+        sector: 'Debt Asset (Long-term)',
+        allocationPercent: 40,
+        description: 'PPF offers risk-free tax-free returns (currently 7.1%). Debt funds offer tax-efficient returns.'
+      },
+      {
+        symbol: 'RBI Bonds / Corporate FDs',
+        name: 'Government Bonds & High-Yield FDs',
+        sector: 'Debt Asset (Short/Mid-term)',
+        allocationPercent: 60,
+        description: 'Invest directly via RBI Retail Direct (risk-free) or top-rated Bank/Corporate FDs for guaranteed interest.'
+      }
+    ] : [
+      {
+        symbol: 'US Treasuries / Bond ETF',
+        name: 'Direct Treasury Bills or BND (Total Bond Market)',
+        sector: 'Debt Asset (Fixed Income)',
+        allocationPercent: 60,
+        description: 'Zero default risk government securities yielding risk-free return.'
+      },
+      {
+        symbol: 'HYSA / CDs',
+        name: 'High-Yield Savings Accounts or Certificates of Deposit',
+        sector: 'Debt Asset (Liquid cash)',
+        allocationPercent: 40,
+        description: 'FDIC-insured accounts for short-term liquidity and yield (Marcus, Capital One).'
+      }
+    ];
+
+    const goldList = normalizeAndDistribute(goldItems, goldAllocationAmount);
+    const debtList = normalizeAndDistribute(debtItems, debtAllocationAmount);
+
+    return [...goldList, ...debtList];
   }, [result, simMonthly, currency]);
 
   const currentListToDisplay = portfolioOption === 'debt_gold' ? debtAndGoldList : currentEquityList;
