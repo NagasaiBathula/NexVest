@@ -224,9 +224,3 @@ CREATE POLICY "Users can view their own advisor history" ON advisor_history FOR 
 CREATE POLICY "Users can insert their own advisor history" ON advisor_history FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can delete their own advisor history" ON advisor_history FOR DELETE USING (auth.uid() = user_id);
 ```
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
