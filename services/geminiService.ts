@@ -1,5 +1,22 @@
 import { InvestmentProfile, PortfolioAllocation, StockRecommendation, EquityBreakdown } from '../types';
 
+const parseResponseError = async (response: Response): Promise<string> => {
+  let errorMsg = `API request failed with status ${response.status}`;
+  try {
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      const err = await response.json();
+      errorMsg = err.error || errorMsg;
+    } else {
+      const text = await response.text();
+      if (text) errorMsg = text;
+    }
+  } catch {
+    // Fallback if parsing fails
+  }
+  return errorMsg;
+};
+
 export const generateAIExplanation = async (
   profile: InvestmentProfile,
   allocation: PortfolioAllocation,
@@ -26,8 +43,8 @@ export const generateAIExplanation = async (
     });
 
     if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.error || 'Explanation API request failed');
+      const errMsg = await parseResponseError(response);
+      throw new Error(errMsg);
     }
 
     const data = await response.json();
@@ -61,8 +78,8 @@ export const generateStockSuggestions = async (
   });
 
   if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error || 'Suggestions API request failed');
+    const errMsg = await parseResponseError(response);
+    throw new Error(errMsg);
   }
 
   return response.json();
@@ -93,10 +110,11 @@ export const sendChatMessage = async (
   });
 
   if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error || 'Chat API request failed');
+    const errMsg = await parseResponseError(response);
+    throw new Error(errMsg);
   }
 
   const data = await response.json();
   return data.text;
 };
+

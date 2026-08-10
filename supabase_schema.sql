@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS advisor_history (
     plan_data JSONB NOT NULL
 );
 
+-- Ensure column exists if table was created previously without plan_data
+ALTER TABLE advisor_history ADD COLUMN IF NOT EXISTS plan_data JSONB NOT NULL DEFAULT '{}'::jsonb;
+
 -- 2. Enable Row-Level Security (RLS)
 ALTER TABLE advisor_history ENABLE ROW LEVEL SECURITY;
 

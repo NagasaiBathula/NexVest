@@ -11,10 +11,6 @@ if (process.env.SENTRY_DSN) {
   });
 }
 
-// Initialize Gemini SDK with apiKey from process.env
-const apiKey = process.env.GEMINI_API_KEY || '';
-const ai = new GoogleGenAI({ apiKey });
-
 // In-memory rate limiting
 const rateLimitMap = new Map<string, number[]>();
 
@@ -74,15 +70,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Missing action' });
   }
 
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     logger.error('API key not configured on server', { context: 'Vercel API', ip });
     
     if (process.env.SENTRY_DSN) {
-      Sentry.captureMessage('API Key missing on server', 'error');
+      Sentry.captureMessage('GEMINI_API_KEY missing on server', 'error');
       await Sentry.flush(2000);
     }
     
-    return res.status(500).json({ error: 'API key not configured on server' });
+    return res.status(500).json({ error: 'GEMINI_API_KEY is not configured in Vercel environment variables.' });
+  }
+
+  let ai: GoogleGenAI;
+  try {
+    ai = new GoogleGenAI({ apiKey });
+  } catch (err: any) {
+    logger.error('Failed to initialize GoogleGenAI client', { context: 'Vercel API', error: err, ip });
+    return res.status(500).json({ error: 'Failed to initialize AI client: ' + (err?.message || String(err)) });
   }
 
   const startTime = Date.now();
